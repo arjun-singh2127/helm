@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: 'file:./test.db'
+      JWT_SECRET: 'ci-secret'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # Installs backend + web workspaces; postinstall runs `prisma generate`.
+      - run: npm install
+
+      # Create the SQLite schema for the test database.
+      - run: npx prisma db push --skip-generate
+
+      - name: Smoke test (server boots)
+        run: npm run smoke
+
+      - name: API tests
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build:web

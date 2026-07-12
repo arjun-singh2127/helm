@@ -1,0 +1,163 @@
+// Prisma schema for the project-management platform.
+// SQLite has no native enums, so status/role/kind fields are strings
+// validated at the application layer (see src/lib/enums.js).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime     @default(now())
+
+  memberships  Membership[]
+  assignedTasks Task[]      @relation("TaskAssignee")
+  notes        Note[]
+}
+
+model Workspace {
+  id             String          @id @default(cuid())
+  name           String
+  // "personal" | "corporate"
+  type           String          @default("personal")
+  createdAt      DateTime        @default(now())
+
+  memberships    Membership[]
+  projects       Project[]
+  capitalSources CapitalSource[]
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  // "owner" | "admin" | "member" | "viewer"
+  role        String    @default("member")
+  createdAt   DateTime  @default(now())
+
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+}
+
+model Project {
+  id          String       @id @default(cuid())
+  name        String
+  description String       @default("")
+  // "planning" | "active" | "on_hold" | "done"
+  status      String       @default("planning")
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime     @default(now())
+
+  workspaceId String
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  tasks       Task[]
+  milestones  Milestone[]
+  budgetItems BudgetItem[]
+  suggestions Suggestion[]
+  notes       Note[]
+  capital     CapitalSource[]
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  // "todo" | "doing" | "done"
+  status      String    @default("todo")
+  // "low" | "medium" | "high"
+  priority    String    @default("medium")
+  completed   Boolean   @default(false)
+  order       Int       @default(0)
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  assigneeId  String?
+  assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  // Self-relation: tasks this task depends on / that depend on it.
+  dependsOn   Task[]    @relation("TaskDeps")
+  dependents  Task[]    @relation("TaskDeps")
+}
+
+model Milestone {
+  id        String   @id @default(cuid())
+  title     String
+  date      DateTime
+  // "upcoming" | "at_risk" | "done"
+  status    String   @default("upcoming")
+  createdAt DateTime @default(now())
+
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model BudgetItem {
+  id            String   @id @default(cuid())
+  category      String   @default("General")
+  label         String
+  // "expense" | "income"
+  type          String   @default("expense")
+  plannedAmount Float    @default(0)
+  actualAmount  Float    @default(0)
+  date          DateTime?
+  createdAt     DateTime @default(now())
+
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model CapitalSource {
+  id          String   @id @default(cuid())
+  name        String
+  // "equity" | "loan" | "grant" | "cash"
+  kind        String   @default("cash")
+  amount      Float    @default(0)
+  createdAt   DateTime @default(now())
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  // Optional allocation to a specific project.
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+}
+
+model Suggestion {
+  id        String   @id @default(cuid())
+  // "next_steps" | "risks" | "budget" | "capital"
+  kind      String
+  content   String
+  // "ai" | "heuristic"
+  source    String   @default("heuristic")
+  createdAt DateTime @default(now())
+
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  body      String
+  createdAt DateTime @default(now())
+
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+}

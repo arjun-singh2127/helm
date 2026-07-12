@@ -1,0 +1,15 @@
+node_modules/
+.env
+.DS_Store
+
+# SQLite databases
+*.db
+*.db-journal
+prisma/dev.db
+prisma/test.db
+
+# Frontend build output
+web/dist/
+
+# Logs
+*.log

@@ -5,8 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('demo@pm.local');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -59,7 +59,6 @@ export default function LoginPage() {
         <p className="auth-alt">
           No account? <Link to="/register">Create one</Link>
         </p>
-        <p className="auth-demo">Demo: demo@pm.local / password123</p>
       </div>
     </div>
   );

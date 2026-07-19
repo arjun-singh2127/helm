@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
     "web"
   ],
@@ -21,7 +24,7 @@
     "db:studio": "prisma studio",
     "test": "node --test tests/*.test.js",
     "smoke": "node scripts/smoke.js",
-    "postinstall": "prisma generate"
+    "postinstall": "npx prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

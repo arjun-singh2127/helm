@@ -8,11 +8,22 @@ members, roles, and a Team tab.
 Built on the small Express task API this repo started from, now expanded into a
 full stack:
 
-- **Backend:** Express + Prisma ORM (SQLite for dev, Postgres-ready)
+- **Backend:** Express + Prisma ORM (PostgreSQL)
 - **Auth:** JWT tokens + bcrypt password hashing, with role-based access control
 - **Frontend:** React + Vite + TypeScript, React Router, TanStack Query
 - **AI:** suggestion service using an OpenAI-compatible API, with a built-in
   heuristic fallback so it always works offline
+
+## Live deployment & sign-up
+
+- **Production URL:** _to be added after deploy_ (HTTPS, Vercel)
+- **Sign up:** open registration — click **Create account** on the login screen
+  and register with any email + password. No admin/database steps required, so
+  reviewers can self-serve.
+- **Demo account (if seeded):** `demo@pm.local` / `password123`
+- **Assigning tasks to others:** create a **corporate** workspace (Settings →
+  Create workspace), add members by email under the **Team** tab, then assign
+  tasks to them on the **Tasks** board.
 
 ## Sections (tabs)
 
@@ -29,7 +40,13 @@ full stack:
 
 ## Prerequisites
 
-- Node.js 20+ (CI uses Node 22)
+- Node.js 20+ (CI and Vercel use Node 22)
+- PostgreSQL 14+ — a local install, or via Docker:
+
+  ```bash
+  docker run --name helm-pg -e POSTGRES_PASSWORD=postgres \
+    -e POSTGRES_DB=helm -p 5432:5432 -d postgres:16
+  ```
 
 ## Setup
 
@@ -37,10 +54,10 @@ full stack:
 # 1. Install backend + frontend workspaces (also runs `prisma generate`)
 npm install
 
-# 2. Create the environment file
+# 2. Create the environment file, then set DATABASE_URL to your Postgres instance
 cp .env.example .env        # Windows: copy .env.example .env
 
-# 3. Create the SQLite schema
+# 3. Create the schema in Postgres
 npm run db:push
 
 # 4. (Optional) Seed a demo account and sample data
@@ -59,15 +76,43 @@ npm run dev:web   # Frontend on http://localhost:5173 (proxies /api -> 3000)
 
 Then open http://localhost:5173.
 
-For a single-service production build, `npm run build:web` outputs to
+For a single-service local production build, `npm run build:web` outputs to
 `web/dist`, which the Express server serves automatically when present
 (`npm start`).
+
+## Deployment (Vercel)
+
+The app deploys to Vercel as one project: the Vite frontend is built to
+static files and served by Vercel's CDN, and the Express API runs as a
+serverless function.
+
+- `api/index.js` exports the Express app as the function handler.
+- `vercel.json` builds the frontend (`web/dist`) and rewrites `/api/*` and
+  `/health` to the function, with a SPA fallback to `index.html`.
+- The database must be a hosted Postgres (Vercel Postgres or Neon), since
+  serverless functions have no persistent filesystem.
+
+Steps:
+
+1. Provision a Postgres database (Vercel Postgres or Neon).
+2. In the Vercel project, set environment variables: `DATABASE_URL` (the
+   **pooled** connection string with `?sslmode=require&pgbouncer=true&connection_limit=1`)
+   and `JWT_SECRET`. Optionally `OPENAI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`.
+3. Push the schema and seed against the production database (run locally with
+   `DATABASE_URL` pointed at production, using the **direct**/unpooled URL):
+
+   ```bash
+   DATABASE_URL="<prod-direct-url>" npx prisma db push
+   DATABASE_URL="<prod-direct-url>" npm run db:seed
+   ```
+
+4. Deploy: `vercel --prod` (or connect the GitHub repo and push).
 
 ## Environment variables
 
 | Variable         | Purpose                                             | Default                     |
 | ---------------- | --------------------------------------------------- | --------------------------- |
-| `DATABASE_URL`   | SQLite file (relative to `prisma/`)                 | `file:./dev.db`             |
+| `DATABASE_URL`   | PostgreSQL connection string                        | local Postgres              |
 | `JWT_SECRET`     | Secret used to sign auth tokens                     | `dev-secret-change-me`      |
 | `PORT`           | API port                                            | `3000`                      |
 | `OPENAI_API_KEY` | Enables real AI suggestions (else heuristics)       | empty                       |
@@ -81,7 +126,7 @@ For a single-service production build, `npm run build:web` outputs to
 | `npm run dev`      | Start the API with file watching                        |
 | `npm run dev:web`  | Start the Vite dev server                               |
 | `npm run dev:all`  | Start API and frontend together                         |
-| `npm run db:push`  | Create/update the SQLite schema from the Prisma model   |
+| `npm run db:push`  | Create/update the Postgres schema from the Prisma model  |
 | `npm run db:seed`  | Seed the demo account and sample data                   |
 | `npm run db:reset` | Reset the database and reseed                           |
 | `npm run db:studio`| Open Prisma Studio                                      |
@@ -92,8 +137,9 @@ For a single-service production build, `npm run build:web` outputs to
 ## Testing
 
 ```bash
-DATABASE_URL="file:./test.db" npm run db:push   # one-time schema for the test DB
-DATABASE_URL="file:./test.db" npm test
+# Point at a dedicated test database (create it first, e.g. `helm_test`).
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/helm_test?schema=public" npm run db:push
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/helm_test?schema=public" npm test
 ```
 
 The tests boot the real Express app and exercise auth, RBAC, the task
@@ -110,8 +156,10 @@ src/
   middleware/          requireAuth, RBAC (requireWorkspaceRole, loadProjectWithRole)
   routes/              auth, workspaces, projects, tasks, milestones, budget, capital, suggestions
   services/ai.js       AI suggestions (LLM + heuristic fallback)
+api/index.js           Vercel serverless entry (exports the Express app)
+vercel.json            Vercel build + rewrites (static SPA + /api function)
 prisma/
-  schema.prisma        Data model
+  schema.prisma        Data model (PostgreSQL)
   seed.js              Demo data
 web/                   React + Vite frontend
 ```
@@ -122,3 +170,13 @@ web/                   React + Vite frontend
 `BudgetItem`, `Suggestion`, `Note`); `CapitalSource` belongs to a workspace and
 can optionally be allocated to a project. Roles are ranked
 `viewer < member < admin < owner` and enforced per workspace.
+
+## Known limitations
+
+- Task assignment is scoped to workspace members; assign to peers by first
+  adding them to a corporate workspace (Team tab), not by arbitrary email.
+- No email/notification delivery yet — AI insights and due dates are in-app only.
+- AI suggestions fall back to built-in heuristics unless `OPENAI_API_KEY` is set.
+- No automated end-to-end (browser) tests; coverage is API-level plus a smoke test.
+- Serverless + Postgres requires a pooled connection string in production to
+  avoid exhausting database connections under load.

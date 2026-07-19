@@ -11,5 +11,8 @@ prisma/test.db
 # Frontend build output
 web/dist/
 
+# Vercel
+.vercel/
+
 # Logs
 *.log

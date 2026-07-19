@@ -44,8 +44,21 @@ function TaskBoard({ project, role }: { project: any; role: string }) {
   const [showNew, setShowNew] = useState(false);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('medium');
+  const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | TaskStatus>('all');
 
   const tasks: Task[] = project.tasks ?? [];
+  const visibleTasks = tasks.filter((t) => {
+    if (assigneeFilter === 'unassigned' && t.assigneeId) return false;
+    if (
+      assigneeFilter !== 'all' &&
+      assigneeFilter !== 'unassigned' &&
+      t.assigneeId !== assigneeFilter
+    )
+      return false;
+    if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+    return true;
+  });
 
   async function addTask(e: React.FormEvent) {
     e.preventDefault();
@@ -59,9 +72,40 @@ function TaskBoard({ project, role }: { project: any; role: string }) {
   return (
     <>
       <Card
-        title={`${project.name} - ${tasks.length} tasks`}
+        title={`${project.name} - ${
+          visibleTasks.length === tasks.length
+            ? `${tasks.length} tasks`
+            : `${visibleTasks.length} of ${tasks.length} tasks`
+        }`}
         actions={
           <div className="btn-row">
+            <select
+              className="select select-sm"
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Filter by assignee"
+            >
+              <option value="all">All assignees</option>
+              <option value="unassigned">Unassigned</option>
+              {members.map((m) => (
+                <option key={m.user.id} value={m.user.id}>
+                  {m.user.name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="select select-sm"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | TaskStatus)}
+              aria-label="Filter by status"
+            >
+              <option value="all">All statuses</option>
+              {COLUMNS.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
             <div className="segmented">
               <button
                 className={view === 'board' ? 'active' : ''}
@@ -87,7 +131,7 @@ function TaskBoard({ project, role }: { project: any; role: string }) {
         {view === 'board' ? (
           <div className="kanban">
             {COLUMNS.map((col) => {
-              const colTasks = tasks.filter((t) => t.status === col.key);
+              const colTasks = visibleTasks.filter((t) => t.status === col.key);
               return (
                 <div className="kanban-col" key={col.key}>
                   <div className="kanban-col-head">
@@ -130,7 +174,7 @@ function TaskBoard({ project, role }: { project: any; role: string }) {
               </tr>
             </thead>
             <tbody>
-              {tasks.map((t) => (
+              {visibleTasks.map((t) => (
                 <tr key={t.id}>
                   <td>{t.title}</td>
                   <td>

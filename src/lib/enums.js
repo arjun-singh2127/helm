@@ -1,4 +1,5 @@
-// Allowed values for the string "enum" columns (SQLite has no native enums).
+// Allowed values for the string "enum" columns, validated at the app layer
+// to keep the schema portable across databases.
 
 export const WORKSPACE_TYPES = ['personal', 'corporate'];
 export const ROLES = ['viewer', 'member', 'admin', 'owner'];

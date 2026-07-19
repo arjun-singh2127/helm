@@ -1,9 +1,11 @@
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Use a dedicated SQLite file for tests. Run `npm run db:push` with the same
-// DATABASE_URL first (the CI workflow and README document this).
-process.env.DATABASE_URL = process.env.DATABASE_URL || 'file:./test.db';
+// Point at a dedicated Postgres database for tests. Run `npm run db:push`
+// with the same DATABASE_URL first (the CI workflow and README document this).
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL ||
+  'postgresql://postgres:postgres@localhost:5432/helm_test?schema=public';
 process.env.JWT_SECRET = 'test-secret';
 process.env.OPENAI_API_KEY = '';
 

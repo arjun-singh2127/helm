@@ -9,9 +9,26 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: helm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
-      DATABASE_URL: 'file:./test.db'
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/helm_test?schema=public'
       JWT_SECRET: 'ci-secret'
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +39,7 @@ jobs:
       # Installs backend + web workspaces; postinstall runs `prisma generate`.
       - run: npm install
 
-      # Create the SQLite schema for the test database.
+      # Create the Postgres schema for the test database.
       - run: npx prisma db push --skip-generate
 
       - name: Smoke test (server boots)

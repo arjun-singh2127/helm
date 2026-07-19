@@ -1,13 +1,16 @@
 // Prisma schema for the project-management platform.
-// SQLite has no native enums, so status/role/kind fields are strings
-// validated at the application layer (see src/lib/enums.js).
+// Status/role/kind fields are plain strings validated at the application
+// layer (see src/lib/enums.js) to keep the model portable.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" for local dev; the rhel targets are the AWS Lambda runtimes
+  // Vercel serverless functions run on (openssl 1.0.x and 3.0.x).
+  binaryTargets = ["native", "rhel-openssl-1.0.x", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

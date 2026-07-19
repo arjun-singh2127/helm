@@ -36,10 +36,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      # Installs backend + web workspaces; postinstall runs `prisma generate`.
+      # Installs backend + web workspaces.
       - run: npm install
 
-      # Create the Postgres schema for the test database.
+      # Generate the Prisma client, then create the Postgres schema.
+      - run: npx prisma generate
       - run: npx prisma db push --skip-generate
 
       - name: Smoke test (server boots)

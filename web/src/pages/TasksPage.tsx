@@ -200,7 +200,14 @@ function TaskBoard({ project, role }: { project: any; role: string }) {
       </Card>
 
       {showNew && (
-        <Modal title="New task" onClose={() => setShowNew(false)}>
+        <Modal
+          title="New task"
+          onClose={() => {
+            setShowNew(false);
+            setTitle('');
+            setPriority('medium');
+          }}
+        >
           <form className="form" onSubmit={addTask}>
             <label className="field">
               <span>Title</span>

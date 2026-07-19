@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useAppState } from '../app/AppStateContext';
 import { useProjects } from '../api/queries';
+import { applyTheme, getInitialTheme, type Theme } from '../lib/theme';
 
 const NAV = [
   { to: '/', label: 'Dashboard', end: true },
@@ -19,6 +21,13 @@ export function AppLayout() {
     useAppState();
   const { data: projectsData } = useProjects(workspaceId ?? undefined);
   const projects = projectsData?.projects ?? [];
+
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
+  function toggleTheme() {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
+  }
 
   const isCorporate = workspace?.type === 'corporate';
 
@@ -104,6 +113,14 @@ export function AppLayout() {
             </label>
           </div>
           <div className="topbar-badge">
+            <button
+              className="icon-btn"
+              onClick={toggleTheme}
+              aria-label="Toggle light and dark theme"
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? '☀' : '☾'}
+            </button>
             {workspace?.role && <span className="badge badge-role">{workspace.role}</span>}
           </div>
         </header>

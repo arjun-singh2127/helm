@@ -14,6 +14,12 @@ export default function DashboardPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
+  function closeCreate() {
+    setShowCreate(false);
+    setName('');
+    setDescription('');
+  }
+
   const projects = projectsData?.projects ?? [];
   const capital = capitalData?.capitalSources ?? [];
   const totalCapital = capital.reduce((s, c) => s + c.amount, 0);
@@ -24,9 +30,7 @@ export default function DashboardPage() {
     e.preventDefault();
     if (!name.trim()) return;
     const res = await createProject.mutateAsync({ name, description, status: 'planning' });
-    setShowCreate(false);
-    setName('');
-    setDescription('');
+    closeCreate();
     setProjectId(res.project.id);
   }
 
@@ -87,7 +91,7 @@ export default function DashboardPage() {
       <SelectedProjectSummary />
 
       {showCreate && (
-        <Modal title="New project" onClose={() => setShowCreate(false)}>
+        <Modal title="New project" onClose={closeCreate}>
           <form className="form" onSubmit={onCreate}>
             <label className="field">
               <span>Name</span>

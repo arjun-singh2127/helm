@@ -16,7 +16,8 @@ full stack:
 
 ## Live deployment & sign-up
 
-- **Production URL:** _to be added after deploy_ (HTTPS, Vercel)
+- **Production URL:** https://helm-web-neon.vercel.app
+- **Health check:** https://helm-web-neon.vercel.app/health returns `{"ok":true}`
 - **Sign up:** open registration — click **Create account** on the login screen
   and register with any email + password. No admin/database steps required, so
   reviewers can self-serve.
